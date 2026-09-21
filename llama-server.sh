@@ -1,3 +1,12 @@
 #!/usr/bin/env bash
 
-llama-server --host 172.17.0.1 --port 8181 -m /ssdtb/cpai/ai/models/llama/Swift-Qwen3.8-27B-Q4_K_M.gguf
+llama-server --host 172.17.0.1 --port 8181 \
+  -ngl all \
+  --flash-attn on \
+  --ctx-size 48000 \
+  --spec-type draft-mtp,ngram-mod \
+  --spec-draft-n-max 3 \
+  --spec-ngram-mod-n-match 24 \
+  --spec-ngram-mod-n-min 48 \
+  --spec-ngram-mod-n-max 64 \
+  -m /ssdtb/cpai/ai/models/llama/Swift-Qwen3.8-27B-Q4_K_M.gguf

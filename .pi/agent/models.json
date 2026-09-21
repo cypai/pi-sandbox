@@ -1,0 +1,24 @@
+{
+  "providers": {
+    "llama-local": {
+      "baseUrl": "http://host.docker.internal:8181/v1",
+      "api": "openai-completions",
+      "apiKey": "none",
+      "models": [
+        {
+          "id": "Swift-Qwen3.8-27B-Q4_K_M.gguf",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        }
+      ]
+    }
+  }
+}

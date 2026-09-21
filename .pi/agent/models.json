@@ -11,6 +11,7 @@
           "input": [
             "text"
           ],
+          "contextWindow": 80000,
           "cost": {
             "input": 0,
             "output": 0,

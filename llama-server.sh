@@ -3,7 +3,9 @@
 llama-server --host 172.17.0.1 --port 8181 \
   -ngl all \
   --flash-attn on \
-  --ctx-size 48000 \
+  --ctx-size 80000 \
+  --cache-type-k q8_0 \
+  --cache-type-v q8_0 \
   --spec-type draft-mtp,ngram-mod \
   --spec-draft-n-max 3 \
   --spec-ngram-mod-n-match 24 \

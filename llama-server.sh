@@ -2,6 +2,7 @@
 
 llama-server --host 172.17.0.1 --port 8181 \
   -ngl all \
+  --reasoning-effort xhigh \
   --flash-attn on \
   --ctx-size 80000 \
   --cache-type-k q8_0 \

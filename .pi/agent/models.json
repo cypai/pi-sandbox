@@ -11,6 +11,9 @@
           "input": [
             "text"
           ],
+          "thinkingLevelMap": {
+            "xhigh": "xhigh"
+          },
           "contextWindow": 80000,
           "cost": {
             "input": 0,

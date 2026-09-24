@@ -5,9 +5,12 @@ RUN apt-get update \
     bash \
     ca-certificates \
     curl \
+    iproute2 \
     git \
     ripgrep \
-    iproute2 \
+    python3 \
+    python3-pil \
+    imagemagick \
   && rm -rf /var/lib/apt/lists/*
 RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 

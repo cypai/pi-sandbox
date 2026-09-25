@@ -12,4 +12,4 @@ llama-server --host 172.17.0.1 --port 8181 \
   --spec-ngram-mod-n-match 24 \
   --spec-ngram-mod-n-min 48 \
   --spec-ngram-mod-n-max 64 \
-  -m /ssdtb/cpai/ai/models/llama/Swift-Qwen3.8-27B-Q4_K_M.gguf
+  -m /ssdtb/cpai/ai/models/llama/Swift-1.5-Qwen3.8-27B-Q4_K_M.gguf

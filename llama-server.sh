@@ -5,6 +5,7 @@ llama-server --host 172.17.0.1 --port 8181 \
   --reasoning-effort xhigh \
   --flash-attn on \
   --ctx-size 80000 \
+  --n-predict 32768 \
   --cache-type-k q8_0 \
   --cache-type-v q8_0 \
   --spec-type draft-mtp,ngram-mod \

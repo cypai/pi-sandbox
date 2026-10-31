@@ -15,6 +15,8 @@
             "xhigh": "xhigh"
           },
           "contextWindow": 80000,
+          "maxTokens": 32768,
+          "reserveTokens": 16384,
           "cost": {
             "input": 0,
             "output": 0,

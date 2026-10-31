@@ -6,7 +6,9 @@ docker run -it --rm \
   --network pi-isolated \
   --security-opt=no-new-privileges \
   --add-host=host.docker.internal:host-gateway \
-  -v /home/cpai/cgit/pi-sandbox/.pi:/root/.pi \
-  -v /home/cpai/cgit/mech-card-design:/workspace \
+  --user "$(id -u):$(id -g)" \
+  -e HOME=/workspace \
+  -v /home/cpai/cgit/pi-sandbox/.pi:/workspace/.pi \
+  -v /home/cpai/cgit/mech-card-design/:/workspace/mech-card-design \
   -w /workspace \
   pi-sandbox:latest

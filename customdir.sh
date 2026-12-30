@@ -1,4 +1,37 @@
 #!/usr/bin/env bash
+set -e
+
+PROJECT_DIR="$1"
+SESSION_ID="${2:-}"
+
+if [[ -z "$PROJECT_DIR" ]]; then
+  echo "Usage: $0 PROJECT_DIR [SESSION_ID]"
+  exit 1
+fi
+
+PI_ARGS=()
+
+if [[ -n "$SESSION_ID" ]]; then
+  PI_ARGS+=(--session "$SESSION_ID")
+fi
+
+EXTRA_MOUNTS=()
+while IFS= read -r link; do
+  raw="$(readlink "$link")"
+  if [[ "$raw" = /* ]]; then
+    target="$raw"
+  else
+    target="$(cd "$(dirname "$link")" && pwd)/$raw"
+  fi
+  if [[ ! -e "$target" ]]; then
+    echo "warning: symlink target missing on host: $link -> $raw" >&2
+    continue
+  fi
+  case "$target" in
+    "$PROJECT_DIR"/*) ;;  # already covered by the project mount
+    *) EXTRA_MOUNTS+=(-v "$target:$target") ;;
+  esac
+done < <(find "$PROJECT_DIR" -type l)
 
 docker run -it --rm \
   --name pi-sandbox \
@@ -8,7 +41,9 @@ docker run -it --rm \
   --add-host=host.docker.internal:host-gateway \
   --user "$(id -u):$(id -g)" \
   -e HOME=/workspace \
-  -v /home/cpai/cgit/pi-sandbox/.pi:/workspace/.pi \
-  -v "$1":/workspace/$(basename "$1") \
+  -v /home/cpai/ai/pi-sandbox/.pi:/workspace/.pi \
+  -v "$PROJECT_DIR":/workspace/"$(basename "$PROJECT_DIR")" \
+  "${EXTRA_MOUNTS[@]}" \
   -w /workspace \
-  pi-sandbox:latest
+  pi-sandbox:latest \
+  "${PI_ARGS[@]}"

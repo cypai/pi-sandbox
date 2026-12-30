@@ -11,8 +11,13 @@ RUN apt-get update \
     python3 \
     python3-pil \
     imagemagick \
+    openjdk-17-jdk-headless \
   && rm -rf /var/lib/apt/lists/*
-RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+
+ARG PI_VERSION=latest
+
+RUN npm install -g --ignore-scripts \
+    @earendil-works/pi-coding-agent@${PI_VERSION}
 
 WORKDIR /workspace
 ENTRYPOINT ["pi"]

@@ -6,6 +6,31 @@
       "apiKey": "none",
       "models": [
         {
+          "id": "/ssdtb/cpai/ai/models/llama/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
+          "name": "Muse Glimmer",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "thinkingLevelMap": {
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": null
+          },
+          "contextWindow": 600000,
+          "maxTokens": 32768,
+          "reserveTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        },
+        {
           "id": "Swift-Qwen3.8-27B-Q4_K_M.gguf",
           "reasoning": true,
           "input": [

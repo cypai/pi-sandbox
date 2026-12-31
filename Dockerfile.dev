@@ -67,6 +67,13 @@ RUN npm install -g --ignore-scripts \
     @earendil-works/pi-coding-agent@${PI_VERSION} \
   && rm -rf /root/.npm
 
+# Decompiler for reading game code. The chmod is needed because dotnet
+# installs the tool so that only root can run it.
+ARG ILSPY_VERSION=11.3.0.10298
+RUN dotnet tool install ilspycmd --version "${ILSPY_VERSION}" --tool-path /usr/local/bin \
+  && chmod -R a+rX /usr/local/bin \
+  && rm -rf /root/.nuget /root/.dotnet /root/.local/share/NuGet
+
 # A real passwd entry matters: the JVM takes user.home from it.
 ARG UID=1000
 ARG GID=1000

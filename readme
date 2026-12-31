@@ -1,1 +1,27 @@
 Comes from https://pi.dev/docs/latest/containerization
+
+Development sandbox
+===================
+Rust, Java, Kotlin, Python and Godot, with internet access.
+
+  ./build-dev.sh                    build the image (again after editing Dockerfile.dev)
+  sudo ./firewall-dev.sh            block the home network, once after each boot
+  ./muse-glimmer.sh                 start llama-server
+  ./pi-dev.sh PROJECT_DIR [SESSION_ID]
+  ./pi-dev.sh --shell PROJECT_DIR   look around the sandbox yourself
+
+Writable: the project, .pi/agent, /tmp, and the pi-dev-cache and pi-dev-cargo
+volumes (separate from your own ~/.gradle and ~/.cargo). Not .git/hooks or
+.git/config, so use git config and git push on the host.
+
+mounts.conf lists the extra read-only directories for each project. How to
+build and test a project belongs in that project's .agents/skills/.
+
+.env and .envrc files are hidden. Secrets in other files are not, and pi has
+internet access. Review its changes before running them outside the sandbox.
+
+To clear the caches: docker volume rm pi-dev-cache pi-dev-cargo
+
+Original sandbox
+================
+Dockerfile, customdir.sh, matchicka.sh and mech-card-design.sh.

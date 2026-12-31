@@ -1,0 +1,80 @@
+# Development sandbox for pi: Rust, Java, Kotlin, Python and Godot.
+#
+# Arch is used so that glibc, Godot, the JDK and ImageMagick match the host:
+# build output and venvs in a mounted project then work on both sides.
+# Update the base tag, ARCH_SNAPSHOT and RUST_VERSION together. RUST_VERSION
+# should match the host's `rustc --version`, or both sides keep rebuilding
+# target/.
+FROM archlinux:base-devel-20261227.0.654923
+
+ARG ARCH_SNAPSHOT=2026/12/29
+RUN echo "Server=https://archive.archlinux.org/repos/${ARCH_SNAPSHOT}/\$repo/os/\$arch" \
+    > /etc/pacman.d/mirrorlist \
+  && pacman -Syuu --noconfirm --needed \
+    7zip \
+    clang \
+    fd \
+    ghostscript \
+    git \
+    godot \
+    gradle \
+    imagemagick \
+    jdk17-openjdk \
+    jq \
+    kotlin \
+    libb2 \
+    librsvg \
+    nodejs-lts-krypton \
+    npm \
+    pango \
+    python \
+    ripgrep \
+    rustup \
+    unzip \
+    uv \
+    zip \
+  && pacman -Scc --noconfirm
+
+# The gradle package also installs a newer JDK. Keep 17 as the default.
+RUN archlinux-java set java-17-openjdk
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+
+ARG RUST_VERSION=1.98.1
+ENV RUSTUP_HOME=/opt/rustup
+RUN CARGO_HOME=/tmp/cargo rustup toolchain install "${RUST_VERSION}" \
+    --profile minimal -c clippy,rustfmt,rust-src \
+  && CARGO_HOME=/tmp/cargo rustup default "${RUST_VERSION}" \
+  && rm -rf /tmp/cargo \
+  && chmod -R a+rX /opt/rustup
+
+ARG PI_VERSION=1.12.0
+RUN npm install -g --ignore-scripts \
+    @earendil-works/pi-coding-agent@${PI_VERSION} \
+  && rm -rf /root/.npm
+
+# A real passwd entry matters: the JVM takes user.home from it.
+ARG UID=1000
+ARG GID=1000
+RUN groupadd -o -g "${GID}" pi \
+  && useradd -o -u "${UID}" -g "${GID}" -d /home/pi -M -s /bin/bash pi \
+  && install -d -o "${UID}" -g "${GID}" /home/pi /cache
+
+# Everything that tools download lives in /cache (a named volume), except for
+# cargo. Cargo rebuilds everything if the path to its crates changes, so its
+# volume uses the same path as on the host. It is not the host's ~/.cargo.
+ARG CARGO_HOME_PATH=/cargo
+RUN install -d -o "${UID}" -g "${GID}" "${CARGO_HOME_PATH}"
+ENV HOME=/home/pi \
+    CARGO_HOME=${CARGO_HOME_PATH} \
+    GRADLE_USER_HOME=/cache/gradle \
+    UV_CACHE_DIR=/cache/uv \
+    UV_PYTHON_INSTALL_DIR=/cache/uv-python \
+    PIP_CACHE_DIR=/cache/pip \
+    NPM_CONFIG_CACHE=/cache/npm \
+    XDG_CACHE_HOME=/cache/xdg \
+    PI_SKIP_VERSION_CHECK=1
+
+COPY environment.md /opt/pi-dev/environment.md
+
+USER pi
+ENTRYPOINT ["pi"]

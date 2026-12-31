@@ -4,7 +4,7 @@ llama-server --host 172.17.0.1 --port 8181 \
   -ngl all \
   --flash-attn on \
   --jinja \
-  --ctx-size 600000 \
+  --ctx-size 500000 \
   --n-predict 32768 \
   --cache-type-k q8_0 \
   --cache-type-v q8_0 \

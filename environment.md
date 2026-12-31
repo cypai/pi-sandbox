@@ -7,6 +7,7 @@ You are running inside a Docker container, not directly on the user's machine.
 - `.env` and `.envrc` files appear empty because the user's secrets are hidden. Do not ask for them or fill them in.
 - There is internet access for packages and documentation. The home network may be blocked. There is no `sudo`, display, GPU or sound.
 - Files you leave in `/tmp` and `$HOME` disappear when the session ends.
-- Installed: Rust (cargo, clippy, rustfmt), JDK 17, Gradle, Kotlin, Python 3 with `uv`, Godot (use `--headless`), Node, ImageMagick 7, git, rg, fd, jq, 7z, zip.
+- Installed: Rust (cargo, clippy, rustfmt), JDK 17, Gradle, Kotlin, Python 3 with `uv`, Godot (use `--headless`), Node, ImageMagick 7, .NET 10 SDK (`dotnet`, NuGet packages in `/cache/nuget`), git, rg, fd, jq, 7z, zip.
+- RimWorld mods build to `Assemblies/*.dll` with `dotnet build -c Release` and pull RimWorld and Harmony from NuGet (`Krafs.Rimworld.Ref`, `Lib.Harmony`). RimWorld 1.7 mods target `net10.0`; mods for 1.6 and older target `net472`/`net48` and also need `Microsoft.NETFramework.ReferenceAssemblies`. There is no Mono or `xbuild`, so old-style (non-SDK) projects must be converted to SDK-style first. Read the project's skill before building.
 - Install Python packages in a venv, never system-wide.
 - Before you build, run or test anything, read the project's own skill.

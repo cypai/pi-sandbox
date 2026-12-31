@@ -2,7 +2,8 @@ Comes from https://pi.dev/docs/latest/containerization
 
 Development sandbox
 ===================
-Rust, Java, Kotlin, Python and Godot, with internet access.
+Rust, Java, Kotlin, Python, Godot and C# (.NET 10 SDK, for RimWorld
+mods), with internet access.
 
   ./build-dev.sh                    build the image (again after editing Dockerfile.dev)
   sudo ./firewall-dev.sh            block the home network, once after each boot

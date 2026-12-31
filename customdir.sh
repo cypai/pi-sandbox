@@ -35,13 +35,13 @@ done < <(find "$PROJECT_DIR" -type l)
 
 docker run -it --rm \
   --name pi-sandbox \
-  --read-only \
   --network pi-isolated \
   --security-opt=no-new-privileges \
   --add-host=host.docker.internal:host-gateway \
   --user "$(id -u):$(id -g)" \
   -e HOME=/workspace \
   -v /home/cpai/ai/pi-sandbox/.pi:/workspace/.pi \
+  -v /home/cpai/ai/pi-sandbox:/workspace/pi-sandbox \
   -v "$PROJECT_DIR":/workspace/"$(basename "$PROJECT_DIR")" \
   "${EXTRA_MOUNTS[@]}" \
   -w /workspace \

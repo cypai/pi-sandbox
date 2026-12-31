@@ -1,18 +1,29 @@
-# Development sandbox for pi: Rust, Java, Kotlin, Python and Godot.
+# Development sandbox for pi: Rust, Java, Kotlin, Python, Godot and C#.
 #
 # Arch is used so that glibc, Godot, the JDK and ImageMagick match the host:
 # build output and venvs in a mounted project then work on both sides.
 # Update the base tag, ARCH_SNAPSHOT and RUST_VERSION together. RUST_VERSION
 # should match the host's `rustc --version`, or both sides keep rebuilding
-# target/.
+# target/. ARCH_SNAPSHOT also pins the .NET 10 patch version.
 FROM archlinux:base-devel-20261227.0.654923
 
 ARG ARCH_SNAPSHOT=2026/12/29
-RUN echo "Server=https://archive.archlinux.org/repos/${ARCH_SNAPSHOT}/\$repo/os/\$arch" \
-    > /etc/pacman.d/mirrorlist \
-  && pacman -Syuu --noconfirm --needed \
+# The archive is slow and stalls. Only the package databases, which pin the
+# versions, have to come from it. The packages come from a fast mirror, or from
+# the archive once the mirror has moved on to a newer version.
+#
+# The gradle package asks for Java 21 or newer, which would add a second JDK of
+# 600 MB. Gradle runs on 17, so --assume-installed keeps that JDK out.
+RUN archive="https://archive.archlinux.org/repos/${ARCH_SNAPSHOT}/\$repo/os/\$arch" \
+  && mirror="https://geo.mirror.pkgbuild.com/\$repo/os/\$arch" \
+  && printf 'Server=%s\n' "$archive" > /etc/pacman.d/mirrorlist \
+  && pacman -Syy --noconfirm --disable-download-timeout \
+  && printf 'Server=%s\n' "$mirror" "$archive" > /etc/pacman.d/mirrorlist \
+  && pacman -Suu --noconfirm --needed --disable-download-timeout \
+    --assume-installed java-environment=21 \
     7zip \
     clang \
+    dotnet-sdk-10.0 \
     fd \
     ghostscript \
     git \
@@ -33,10 +44,14 @@ RUN echo "Server=https://archive.archlinux.org/repos/${ARCH_SNAPSHOT}/\$repo/os/
     unzip \
     uv \
     zip \
-  && pacman -Scc --noconfirm
+  && rm -rf /var/cache/pacman/pkg/* /var/lib/pacman/sync/*
+# Not `pacman -Scc --noconfirm`: that answers "no" and keeps every package.
 
-# The gradle package also installs a newer JDK. Keep 17 as the default.
-RUN archlinux-java set java-17-openjdk
+# C# is for RimWorld mods, which build to Assemblies/*.dll. RimWorld 1.7 mods
+# target net10.0. Mods for 1.6 and older target net472/net48; the SDK builds
+# those too if the project references Microsoft.NETFramework.ReferenceAssemblies.
+# Only SDK-style projects are supported: there is no Mono, so no xbuild.
+
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk
 
 ARG RUST_VERSION=1.98.1
@@ -67,6 +82,9 @@ RUN install -d -o "${UID}" -g "${GID}" "${CARGO_HOME_PATH}"
 ENV HOME=/home/pi \
     CARGO_HOME=${CARGO_HOME_PATH} \
     GRADLE_USER_HOME=/cache/gradle \
+    NUGET_PACKAGES=/cache/nuget \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1 \
     UV_CACHE_DIR=/cache/uv \
     UV_PYTHON_INSTALL_DIR=/cache/uv-python \
     PIP_CACHE_DIR=/cache/pip \

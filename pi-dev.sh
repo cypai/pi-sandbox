@@ -9,10 +9,12 @@ FIREWALL_MARKER=/run/pi-dev-firewall
 
 usage() {
   cat <<EOF
-Usage: $(basename "$0") [--allow-lan] PROJECT_DIR [SESSION_ID] [-- PI_ARGS...]
-       $(basename "$0") [--allow-lan] --shell PROJECT_DIR [-- COMMAND...]
+Usage: $(basename "$0") [--no-inet | --allow-lan] PROJECT_DIR [SESSION_ID] [-- PI_ARGS...]
+       $(basename "$0") [--no-inet | --allow-lan] --shell PROJECT_DIR [-- COMMAND...]
 
   --shell      open bash (or run COMMAND) in the sandbox instead of pi
+  --no-inet    no internet or home network, only llama-server; does not need
+               firewall-dev.sh
   --allow-lan  start even if firewall-dev.sh has not been run since boot
 EOF
 }
@@ -24,12 +26,14 @@ die() {
 
 SHELL_MODE=0
 ALLOW_LAN=0
+NO_INET=0
 POSITIONAL=()
 EXTRA_ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --shell) SHELL_MODE=1 ;;
     --allow-lan) ALLOW_LAN=1 ;;
+    --no-inet) NO_INET=1 ;;
     -h | --help) usage; exit 0 ;;
     --) shift; EXTRA_ARGS=("$@"); break ;;
     -*) usage >&2; exit 1 ;;
@@ -102,18 +106,25 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   fi
 done < "$SANDBOX_DIR/mounts.conf"
 
-if [[ ! -e "$FIREWALL_MARKER" && $ALLOW_LAN -eq 0 ]]; then
-  die "the home network is not blocked yet. Run this once after each boot:
+if [[ $NO_INET -eq 1 ]]; then
+  source "$SANDBOX_DIR/no-inet.sh"
+  setup_no_inet "$IMAGE"
+  NETWORK_ARGS=("${NO_INET_ARGS[@]}")
+else
+  if [[ ! -e "$FIREWALL_MARKER" && $ALLOW_LAN -eq 0 ]]; then
+    die "the home network is not blocked yet. Run this once after each boot:
   sudo $SANDBOX_DIR/firewall-dev.sh
-or pass --allow-lan to start without it."
-fi
+or pass --allow-lan to start without it, or --no-inet to block the internet too."
+  fi
 
-if ! docker network inspect "$NETWORK" >/dev/null 2>&1; then
-  docker network create \
-    --subnet 172.31.250.0/24 \
-    -o com.docker.network.bridge.name=br-pi-dev \
-    -o com.docker.network.bridge.enable_icc=false \
-    "$NETWORK" >/dev/null
+  if ! docker network inspect "$NETWORK" >/dev/null 2>&1; then
+    docker network create \
+      --subnet 172.31.250.0/24 \
+      -o com.docker.network.bridge.name=br-pi-dev \
+      -o com.docker.network.bridge.enable_icc=false \
+      "$NETWORK" >/dev/null
+  fi
+  NETWORK_ARGS=(--network "$NETWORK" --add-host=host.docker.internal:host-gateway)
 fi
 
 TTY=(-i)
@@ -126,6 +137,8 @@ else
   ENTRYPOINT=()
   # --approve loads the project's own skills. It grants nothing beyond the sandbox.
   COMMAND=(--approve --append-system-prompt /opt/pi-dev/environment.md)
+  # environment.md says that there is internet access.
+  [[ $NO_INET -eq 1 ]] && COMMAND+=(--append-system-prompt "Exception for this session: there is no internet access. Downloads and web requests will fail, so use only what is already installed or cached (cargo, gradle, uv and npm have offline options). If something is missing, tell the user what you need.")
   [[ -n "$SESSION_ID" ]] && COMMAND+=(--session "$SESSION_ID")
   COMMAND+=("${EXTRA_ARGS[@]}")
 fi
@@ -138,8 +151,7 @@ exec docker run --rm --init "${TTY[@]}" \
   --cap-drop=ALL \
   --security-opt=no-new-privileges \
   --pids-limit=4096 \
-  --network "$NETWORK" \
-  --add-host=host.docker.internal:host-gateway \
+  "${NETWORK_ARGS[@]}" \
   --user "$(id -u):$(id -g)" \
   -e TERM="${TERM:-xterm-256color}" \
   -e COLORTERM="${COLORTERM:-}" \

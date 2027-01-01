@@ -1,12 +1,26 @@
 #!/usr/bin/env bash
 set -e
 
-PROJECT_DIR="$1"
-SESSION_ID="${2:-}"
+usage() {
+  echo "Usage: $0 [--no-inet] PROJECT_DIR [SESSION_ID]"
+  exit 1
+}
+
+NO_INET=0
+POSITIONAL=()
+for arg in "$@"; do
+  case "$arg" in
+    --no-inet) NO_INET=1 ;;
+    -*) usage ;;
+    *) POSITIONAL+=("$arg") ;;
+  esac
+done
+
+PROJECT_DIR="${POSITIONAL[0]:-}"
+SESSION_ID="${POSITIONAL[1]:-}"
 
 if [[ -z "$PROJECT_DIR" ]]; then
-  echo "Usage: $0 PROJECT_DIR [SESSION_ID]"
-  exit 1
+  usage
 fi
 
 PI_ARGS=()
@@ -33,11 +47,17 @@ while IFS= read -r link; do
   esac
 done < <(find "$PROJECT_DIR" -type l)
 
+NETWORK_ARGS=(--network pi-isolated --add-host=host.docker.internal:host-gateway)
+if [[ $NO_INET -eq 1 ]]; then
+  source "$(dirname "$(realpath "$0")")/no-inet.sh"
+  setup_no_inet pi-sandbox:latest
+  NETWORK_ARGS=("${NO_INET_ARGS[@]}")
+fi
+
 docker run -it --rm \
   --name pi-sandbox \
-  --network pi-isolated \
+  "${NETWORK_ARGS[@]}" \
   --security-opt=no-new-privileges \
-  --add-host=host.docker.internal:host-gateway \
   --user "$(id -u):$(id -g)" \
   -e HOME=/workspace \
   -v /home/cpai/ai/pi-sandbox/.pi:/workspace/.pi \

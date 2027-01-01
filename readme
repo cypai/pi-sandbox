@@ -11,6 +11,10 @@ mods), with internet access.
   ./pi-dev.sh PROJECT_DIR [SESSION_ID]
   ./pi-dev.sh --shell PROJECT_DIR   look around the sandbox yourself
 
+Add --no-inet to start without internet or home network access; only
+llama-server stays reachable. It does not need firewall-dev.sh. The original
+sandbox scripts below accept it too. See no-inet.sh.
+
 Writable: the project, .pi/agent, /tmp, and the pi-dev-cache and pi-dev-cargo
 volumes (separate from your own ~/.gradle and ~/.cargo). Not .git/hooks or
 .git/config, so use git config and git push on the host.
@@ -19,7 +23,8 @@ mounts.conf lists the extra read-only directories for each project. How to
 build and test a project belongs in that project's .agents/skills/.
 
 .env and .envrc files are hidden. Secrets in other files are not, and pi has
-internet access. Review its changes before running them outside the sandbox.
+internet access unless you pass --no-inet. Review its changes before running
+them outside the sandbox.
 
 To clear the caches: docker volume rm pi-dev-cache pi-dev-cargo
 

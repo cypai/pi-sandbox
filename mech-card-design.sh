@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 
+NETWORK_ARGS=(--network pi-isolated --add-host=host.docker.internal:host-gateway)
+if [[ "$1" == --no-inet ]]; then
+  source "$(dirname "$(realpath "$0")")/no-inet.sh" || exit 1
+  setup_no_inet pi-sandbox:latest || exit 1
+  NETWORK_ARGS=("${NO_INET_ARGS[@]}")
+elif [[ $# -gt 0 ]]; then
+  echo "Usage: $0 [--no-inet]" >&2
+  exit 1
+fi
+
 docker run -it --rm \
   --name pi-sandbox \
   --read-only \
-  --network pi-isolated \
+  "${NETWORK_ARGS[@]}" \
   --security-opt=no-new-privileges \
-  --add-host=host.docker.internal:host-gateway \
   --user "$(id -u):$(id -g)" \
   -e HOME=/workspace \
   -v /home/cpai/cgit/pi-sandbox/.pi:/workspace/.pi \

@@ -8,25 +8,29 @@ mods), with internet access.
   ./build-dev.sh                    build the image (again after editing Dockerfile.dev)
   sudo ./firewall-dev.sh            block the home network, once after each boot
   ./muse-glimmer.sh                 start llama-server
-  ./pi-dev.sh PROJECT [SESSION_ID]  directory, or a name from mounts.conf
+  ./pi-dev.sh PROJECT [SESSION_ID]  directory, or a name from projects.conf
   ./pi-dev.sh --shell PROJECT       look around the sandbox yourself
+  ./pi-dev.sh -m DIR PROJECT        also mount DIR read-only; repeat -m for more
 
 Add --no-inet to start without internet or home network access; only
-llama-server stays reachable. It does not need firewall-dev.sh. The original
-sandbox scripts below accept it too. See no-inet.sh.
+llama-server stays reachable. It does not need firewall-dev.sh. projects.conf
+can set this as the default for a project; --allow-lan turns that off. The
+original sandbox scripts below accept --no-inet too. See no-inet.sh.
 
 Writable: the project, .pi/agent, /tmp, and the pi-dev-cache and pi-dev-cargo
 volumes (separate from your own ~/.gradle and ~/.cargo). Not .git/hooks or
 .git/config, so use git config and git push on the host.
 
-mounts.conf lists the extra read-only directories for each project. A name
-with no slash, such as matchicka, is that project's directory name; the same
-name on two projects is an error. How to build and test a project belongs in
-that project's .agents/skills/.
+projects.conf lists extra read-only directories and other per-project
+settings. A name with no slash, such as matchicka, is that project's
+directory name; the same name on two projects is an error. no-inet in a
+section makes --no-inet the default. -m mounts further directories
+read-only for this run. How to build and test a project belongs in that
+project's .agents/skills/.
 
 .env and .envrc files are hidden. Secrets in other files are not, and pi has
-internet access unless you pass --no-inet. Review its changes before running
-them outside the sandbox.
+internet access unless --no-inet is on (from the flag or projects.conf).
+Review its changes before running them outside the sandbox.
 
 To clear the caches: docker volume rm pi-dev-cache pi-dev-cargo
 

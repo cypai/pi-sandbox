@@ -3,20 +3,23 @@
 set -euo pipefail
 
 SANDBOX_DIR="$(dirname "$(realpath "$0")")"
+CONFIG="$SANDBOX_DIR/projects.conf"
 IMAGE=pi-sandbox-dev:latest
 NETWORK=pi-dev
 FIREWALL_MARKER=/run/pi-dev-firewall
 
 usage() {
   cat <<EOF
-Usage: $(basename "$0") [--no-inet | --allow-lan] PROJECT [SESSION_ID] [-- PI_ARGS...]
-       $(basename "$0") [--no-inet | --allow-lan] --shell PROJECT [-- COMMAND...]
+Usage: $(basename "$0") [--no-inet | --allow-lan] [-m DIR]... PROJECT [SESSION_ID] [-- PI_ARGS...]
+       $(basename "$0") [--no-inet | --allow-lan] [-m DIR]... --shell PROJECT [-- COMMAND...]
 
-  PROJECT      directory, or the name of a [project directory] in mounts.conf
+  PROJECT      directory, or the name of a [project directory] in projects.conf
+  -m DIR       also mount DIR read-only (repeatable)
   --shell      open bash (or run COMMAND) in the sandbox instead of pi
   --no-inet    no internet or home network, only llama-server; does not need
-               firewall-dev.sh
-  --allow-lan  start even if firewall-dev.sh has not been run since boot
+               firewall-dev.sh (projects.conf may set this as the default)
+  --allow-lan  start even if firewall-dev.sh has not been run since boot;
+               overrides a project's no-inet default
 EOF
 }
 
@@ -30,11 +33,17 @@ ALLOW_LAN=0
 NO_INET=0
 POSITIONAL=()
 EXTRA_ARGS=()
+MANUAL_MOUNTS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --shell) SHELL_MODE=1 ;;
     --allow-lan) ALLOW_LAN=1 ;;
     --no-inet) NO_INET=1 ;;
+    -m)
+      [[ $# -ge 2 ]] || die "-m requires a directory"
+      MANUAL_MOUNTS+=("$2")
+      shift
+      ;;
     -h | --help) usage; exit 0 ;;
     --) shift; EXTRA_ARGS=("$@"); break ;;
     -*) usage >&2; exit 1 ;;
@@ -52,7 +61,7 @@ fi
 # are kept as written, but the safety checks look at where it really is.
 #
 # A name with no slash is the last component of a [project directory] in
-# mounts.conf. The same name on two projects is an error.
+# projects.conf. The same name on two projects is an error.
 PROJECT_ARG="${POSITIONAL[0]}"
 if [[ "$PROJECT_ARG" != */* && "$PROJECT_ARG" != . && "$PROJECT_ARG" != .. ]]; then
   abbrev_matches=()
@@ -61,9 +70,9 @@ if [[ "$PROJECT_ARG" != */* && "$PROJECT_ARG" != . && "$PROJECT_ARG" != .. ]]; t
     section="${line:1:-1}"
     [[ "$(basename "$section")" == "$PROJECT_ARG" ]] || continue
     abbrev_matches+=("$section")
-  done < "$SANDBOX_DIR/mounts.conf"
+  done < "$CONFIG"
   if [[ ${#abbrev_matches[@]} -gt 1 ]]; then
-    die "abbreviation '$PROJECT_ARG' matches more than one project in mounts.conf:
+    die "abbreviation '$PROJECT_ARG' matches more than one project in projects.conf:
 $(printf '  %s\n' "${abbrev_matches[@]}")"
   elif [[ ${#abbrev_matches[@]} -eq 1 ]]; then
     PROJECT_ARG="${abbrev_matches[0]}"
@@ -112,19 +121,41 @@ done < <(find "$PROJECT_REAL" -maxdepth 4 \
   -type f \( -name .envrc -o -name .env -o -name '.env.*' \) \
   ! -name '*.example' ! -name '*.sample' -print0)
 
-# Extra read-only directories from mounts.conf.
+# Extra read-only directories and per-project defaults from projects.conf.
 in_section=0
+CONFIG_NO_INET=0
 while IFS= read -r line || [[ -n "$line" ]]; do
   [[ -z "$line" || "$line" == \#* ]] && continue
   if [[ "$line" == \[*\] ]]; then
     section="${line:1:-1}"
     in_section=0
     [[ "$(realpath -m "$section")" == "$PROJECT_REAL" ]] && in_section=1
-  elif [[ $in_section -eq 1 ]]; then
-    [[ -e "$line" ]] || die "mounts.conf: $line does not exist"
-    add_mount "$(realpath "$line")" "$line" ro
+  else
+    case "$line" in
+      no-inet)
+        [[ $in_section -eq 1 ]] && CONFIG_NO_INET=1
+        ;;
+      /*)
+        if [[ $in_section -eq 1 ]]; then
+          [[ -e "$line" ]] || die "projects.conf: $line does not exist"
+          add_mount "$(realpath "$line")" "$line" ro
+        fi
+        ;;
+      *) die "projects.conf: unknown setting: $line" ;;
+    esac
   fi
-done < "$SANDBOX_DIR/mounts.conf"
+done < "$CONFIG"
+
+# --allow-lan opts back into internet; --no-inet on the command line still wins.
+if [[ $NO_INET -eq 0 && $ALLOW_LAN -eq 0 ]]; then
+  NO_INET=$CONFIG_NO_INET
+fi
+
+# Extra read-only directories from -m.
+for path in "${MANUAL_MOUNTS[@]}"; do
+  [[ -e "$path" ]] || die "-m: $path does not exist"
+  add_mount "$(realpath "$path")" "$(realpath -s "$path")" ro
+done
 
 if [[ $NO_INET -eq 1 ]]; then
   source "$SANDBOX_DIR/no-inet.sh"

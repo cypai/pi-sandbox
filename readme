@@ -8,8 +8,8 @@ mods), with internet access.
   ./build-dev.sh                    build the image (again after editing Dockerfile.dev)
   sudo ./firewall-dev.sh            block the home network, once after each boot
   ./muse-glimmer.sh                 start llama-server
-  ./pi-dev.sh PROJECT_DIR [SESSION_ID]
-  ./pi-dev.sh --shell PROJECT_DIR   look around the sandbox yourself
+  ./pi-dev.sh PROJECT [SESSION_ID]  directory, or a name from mounts.conf
+  ./pi-dev.sh --shell PROJECT       look around the sandbox yourself
 
 Add --no-inet to start without internet or home network access; only
 llama-server stays reachable. It does not need firewall-dev.sh. The original
@@ -19,8 +19,10 @@ Writable: the project, .pi/agent, /tmp, and the pi-dev-cache and pi-dev-cargo
 volumes (separate from your own ~/.gradle and ~/.cargo). Not .git/hooks or
 .git/config, so use git config and git push on the host.
 
-mounts.conf lists the extra read-only directories for each project. How to
-build and test a project belongs in that project's .agents/skills/.
+mounts.conf lists the extra read-only directories for each project. A name
+with no slash, such as matchicka, is that project's directory name; the same
+name on two projects is an error. How to build and test a project belongs in
+that project's .agents/skills/.
 
 .env and .envrc files are hidden. Secrets in other files are not, and pi has
 internet access unless you pass --no-inet. Review its changes before running

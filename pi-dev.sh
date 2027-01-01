@@ -9,9 +9,10 @@ FIREWALL_MARKER=/run/pi-dev-firewall
 
 usage() {
   cat <<EOF
-Usage: $(basename "$0") [--no-inet | --allow-lan] PROJECT_DIR [SESSION_ID] [-- PI_ARGS...]
-       $(basename "$0") [--no-inet | --allow-lan] --shell PROJECT_DIR [-- COMMAND...]
+Usage: $(basename "$0") [--no-inet | --allow-lan] PROJECT [SESSION_ID] [-- PI_ARGS...]
+       $(basename "$0") [--no-inet | --allow-lan] --shell PROJECT [-- COMMAND...]
 
+  PROJECT      directory, or the name of a [project directory] in mounts.conf
   --shell      open bash (or run COMMAND) in the sandbox instead of pi
   --no-inet    no internet or home network, only llama-server; does not need
                firewall-dev.sh
@@ -49,7 +50,26 @@ fi
 
 # The project keeps its host path inside the container. Symlinks in that path
 # are kept as written, but the safety checks look at where it really is.
-PROJECT="$(realpath -s "${POSITIONAL[0]}")"
+#
+# A name with no slash is the last component of a [project directory] in
+# mounts.conf. The same name on two projects is an error.
+PROJECT_ARG="${POSITIONAL[0]}"
+if [[ "$PROJECT_ARG" != */* && "$PROJECT_ARG" != . && "$PROJECT_ARG" != .. ]]; then
+  abbrev_matches=()
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" == \[*\] ]] || continue
+    section="${line:1:-1}"
+    [[ "$(basename "$section")" == "$PROJECT_ARG" ]] || continue
+    abbrev_matches+=("$section")
+  done < "$SANDBOX_DIR/mounts.conf"
+  if [[ ${#abbrev_matches[@]} -gt 1 ]]; then
+    die "abbreviation '$PROJECT_ARG' matches more than one project in mounts.conf:
+$(printf '  %s\n' "${abbrev_matches[@]}")"
+  elif [[ ${#abbrev_matches[@]} -eq 1 ]]; then
+    PROJECT_ARG="${abbrev_matches[0]}"
+  fi
+fi
+PROJECT="$(realpath -s "$PROJECT_ARG")"
 SESSION_ID="${POSITIONAL[1]:-}"
 [[ -d "$PROJECT" ]] || die "not a directory: $PROJECT"
 PROJECT_REAL="$(realpath "$PROJECT")"
